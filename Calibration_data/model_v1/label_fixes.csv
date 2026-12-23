@@ -1,0 +1,5 @@
+file,seq,column,old,new,reason
+212015,3,juice,juice4,juice5,"juice5 session; red-juice spectral shape like juice5 100%; sits in 100,50,25,12.5,6.25 series"
+212015,4,juice,juice4,juice5,same as above
+212015,5,conc_pct,15.5,12.5,"2-fold dilution series has 12.5, not 15.5 (typo)"
+210832,4,conc_pct,25.5,25.0,"2-fold dilution series has 25, not 25.5 (typo)"
