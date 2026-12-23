@@ -1,0 +1,232 @@
+% wiring_pico1.tex - wiring diagram of the spectrophotometer prototype on the
+% Raspberry Pi Pico 1 (RP2040). Style follows the state_*.tex flowcharts.
+% Pins match firmware/src/config.h and wiring/pinout_adafruit_color_oled_sd.md
+% (revision 6, 17 Dec 2026).
+%
+% Suggested caption:
+%   Prototype wiring, Pico top view (USB at the top). The Adafruit colour
+%   OLED + microSD breakout shares SPI1 (GP10-GP12) with a separate chip
+%   select for each device and is wired in its header order down Pico pins
+%   17 to 8. The AS7343 sensor is on I2C0 (GP20/GP21). GP0 switches the lamp
+%   LED through a 2N3904. The buttons pull GP2/GP3 up to 3V3 (internal pull-downs; was ground with internal
+%   pull-ups). Tags with the same name are the same net (SBn = stripboard pos n).
+\documentclass[12pt,crop,tikz]{standalone}
+\usepackage{tikz}
+\usepackage[european, straightvoltages]{circuitikz}
+\usetikzlibrary{shapes.geometric, arrows, calc, fit, positioning}
+
+\tikzstyle{process}   = [rectangle, minimum width=3cm, minimum height=1cm, align=center, draw=black]
+\tikzstyle{group}     = [rectangle, draw=black, dashed, inner xsep=0.25cm, inner ysep=0.3cm]
+\tikzstyle{lbl}       = [font=\footnotesize]
+\tikzstyle{wire}      = [thick]
+\tikzstyle{pad}       = [rectangle, draw=black, fill=white, minimum size=0.15cm, inner sep=0pt]
+\tikzstyle{padu}      = [pad, fill=black]
+\tikzstyle{tag}       = [rectangle, rounded corners=2pt, draw=black, font=\footnotesize\bfseries, inner sep=2pt, minimum height=0.42cm, minimum width=0.9cm]
+\tikzstyle{pinname}   = [font=\footnotesize]
+
+\ctikzset{resistors/scale=0.6, diodes/scale=0.6, tripoles/npn/height=0.9, tripoles/npn/width=0.7}
+
+% detail line under a title
+\newcommand{\dt}[1]{\\[1pt] {\footnotesize\begin{tabular}{@{}c@{}}#1\end{tabular}}}
+\newcommand{\gtitle}[2]{\node [anchor=south west, font=\footnotesize\bfseries, inner sep=2pt] at (#1.north west) {#2};}
+
+% row r of the Pico header (pin r on the left, pin 41-r on the right)
+\newcommand{\pitch}{0.6}
+\def\PW{4.4}          % Pico width
+\def\BX{-5.2}         % breakout pin column
+\def\SX{7.6}          % AS7343 pin column
+
+\begin{document}
+    \begin{tikzpicture}[font=\small]
+        % ------------------------------------------------------------ Pico
+        \node (pico) [rectangle, draw=black, thick, minimum width=\PW cm, minimum height=12.8cm, anchor=north west] at (0,0) {};
+        \node [rectangle, draw=black, minimum width=1.2cm, minimum height=0.45cm, anchor=south, lbl] at (pico.north) {USB};
+        \node [below=0.15cm of pico.south, align=center] {RASPBERRY PI PICO 1 \dt{top view, USB at the top \\ filled pad = in use}};
+
+        % pin names: number, label, used flag
+        \foreach \n/\name/\u in {1/GP0/1, 2/GP1/0, 3/GND/0, 4/GP2/1, 5/GP3/1, 6/GP4/0, 7/GP5/0, 8/GND/1,
+                                 9/GP6/1, 10/GP7/1, 11/GP8/1, 12/GP9/1, 13/GND/0, 14/GP10/1, 15/GP11/1,
+                                 16/GP12/1, 17/GP13/1, 18/GND/0, 19/GP14/0, 20/GP15/0} {
+            \pgfmathsetmacro{\y}{-(\n)*\pitch}
+            \coordinate (L\n) at (0,\y);
+            \ifnum\u=1
+                \node [padu] at (L\n) {};
+                \node [pinname, anchor=west] at ($(L\n)+(0.15,0)$) {\n\ \ \textbf{\name}};
+            \else
+                \node [pad] at (L\n) {};
+                \node [pinname, anchor=west, text=black!45] at ($(L\n)+(0.15,0)$) {\n\ \ \name};
+            \fi
+        }
+        \foreach \n/\name/\u in {40/VBUS/1, 39/VSYS/1, 38/GND/1, 37/3V3\_EN/0, 36/3V3(OUT)/1, 35/ADC\_VREF/0,
+                                 34/GP28/0, 33/AGND/0, 32/GP27/0, 31/GP26/0, 30/RUN/0, 29/GP22/0, 28/GND/0,
+                                 27/GP21/1, 26/GP20/1, 25/GP19/1, 24/GP18/1, 23/GND/0, 22/GP17/0, 21/GP16/0} {
+            \pgfmathsetmacro{\y}{-(41-\n)*\pitch}
+            \coordinate (R\n) at (\PW,\y);
+            \ifnum\u=1
+                \node [padu] at (R\n) {};
+                \node [pinname, anchor=east] at ($(R\n)+(-0.15,0)$) {\textbf{\name}\ \ \n};
+            \else
+                \node [pad] at (R\n) {};
+                \node [pinname, anchor=east, text=black!45] at ($(R\n)+(-0.15,0)$) {\name\ \ \n};
+            \fi
+        }
+
+        % ------------------------------------------------------------ OLED + SD breakout (pins 8-17)
+        \foreach \n/\p in {7/GND, 8/VCC, 9/SDCS, 10/OCS, 11/RST, 12/{D/C}, 14/SCK, 15/MOSI, 16/MISO, 17/CD} {
+            \pgfmathsetmacro{\y}{-(\n)*\pitch}
+            \coordinate (B\n) at (\BX,\y);
+            \node [padu] at (B\n) {};
+            \node [pinname, anchor=east] at ($(B\n)+(-0.15,0)$) {\textbf{\p}};
+        }
+        \node (brk) [rectangle, draw=black, minimum width=4.4cm, minimum height=10.2cm, anchor=north east] at (\BX,-0.9) {};
+        \node [anchor=north, align=center] at ($(brk.north)+(0,-0.1)$) {OLED + microSD \dt{Adafruit 0.96'' colour OLED \\ SSD1331, 96$\times$64, SPI \\ own 3.3 V regulator \\ and level shifter}};
+        \node [lbl, anchor=west, align=left, text=black!60] at ($(brk.south west)+(0.1,0.35)$) {CD at one end, \\ GND at the other};
+
+        % signal wires, straight across in header order
+        \foreach \n/\s in {9/SD CS, 10/OLED CS, 11/OLED RST, 12/{OLED D/C}, 14/SPI1 SCK, 15/SPI1 MOSI (TX), 16/SPI1 MISO (RX), 17/CARD DETECT} {
+            \draw [wire] (B\n) -- node [lbl, above, pos=0.42] {\s} (L\n);
+        }
+        % GND: breakout GND -> Pico pin 8
+        \draw [wire] (B7) -- ($(L7)+(-0.6,0)$) node [lbl, above, pos=0.42] {GND} -- ($(L8)+(-0.6,0)$) -- (L8);
+        % VCC -> VSYS
+        \draw [wire] (B8) -- ++(0.7,0) node [tag, anchor=west] {VSYS};
+        % pin 13 skipped
+        \node [lbl, anchor=east, text=black!60] at ($(L13)+(-0.3,0)$) {pin 13: skip};
+
+        % ------------------------------------------------------------ Pico pins to the stripboard
+        \draw [wire] (L4)  -- ++(-0.9,0) node [tag, anchor=east] {SB4};
+        \draw [wire] (L5)  -- ++(-0.9,0) node [tag, anchor=east] {SB10};
+        \draw [wire] (L1) -- ++(-0.9,0) node [tag, anchor=east] {SB5};
+        \node [lbl, anchor=south east, align=right] at ($(L4)+(-0.3,0.35)$) {BLANK / SAMPLE buttons \\ (on the stripboard)};
+        \node [lbl, anchor=east] at ($(L1)+(-2.0,0)$) {lamp control};
+
+        % ------------------------------------------------------------ stripboard (as soldered, 17 Dec)
+        \begin{scope}[shift={(-3.2,-15.2)}]
+            \def\hp{0.55}
+            % board and copper strips (rows 1-7, columns 1-11)
+            \fill [black!6] (0.15,-0.2) rectangle (11*\hp+0.1,-7*\hp-0.35);
+            \foreach \r in {1,...,7}
+                \fill [black!22] (0.6*\hp,-\r*\hp-0.13) rectangle (10.4*\hp,-\r*\hp+0.13);
+            \foreach \r in {1,...,7} \foreach \c in {1,...,10}
+                \fill [white] (\c*\hp,-\r*\hp) circle (0.075);
+            % track cuts (X)
+            \foreach \c/\r in {5.5/4, 5/5, 5/6} {
+                \draw [very thick] ($(\c*\hp,-\r*\hp)+(-0.13,-0.13)$) -- ++(0.26,0.26);
+                \draw [very thick] ($(\c*\hp,-\r*\hp)+(-0.13,0.13)$) -- ++(0.26,-0.26);
+            }
+            % headers
+            \draw [fill=black!12] (-0.55,-0.5*\hp) rectangle (0.0,-6.5*\hp);
+            \draw [fill=black!12] (11*\hp+0.15,-0.5*\hp) rectangle (11*\hp+0.7,-6.5*\hp);
+            \foreach \r in {1,...,6} {
+                \pgfmathtruncatemacro{\rr}{\r+6}
+                \node [font=\footnotesize] at (-0.275,-\r*\hp) {\r};
+                \node [font=\footnotesize] at (11*\hp+0.425,-\r*\hp) {\rr};
+                \draw [thick] (0,-\r*\hp) -- (\hp,-\r*\hp);
+                \draw [thick] (11*\hp+0.15,-\r*\hp) -- (10*\hp,-\r*\hp);
+                \coordinate (HL\r) at (-0.55,-\r*\hp);
+                \coordinate (HR\rr) at (11*\hp+0.7,-\r*\hp);
+            }
+            % buttons: 4 columns x 3 rows each, legs at the corners (strip 2 and strip 4)
+            \foreach \c/\nm in {1/BLANK, 6/SAMPLE} {
+                \draw [thick, fill=white] (\c*\hp-0.15,-2*\hp+0.15) rectangle (\c*\hp+3*\hp+0.15,-4*\hp-0.15);
+                \draw [thick] (\c*\hp+1.5*\hp,-3*\hp) circle (0.32);
+                \node [font=\scriptsize\bfseries, anchor=north] at (\c*\hp+1.5*\hp,-3*\hp-0.33) {};
+                \foreach \dx in {0,3} \foreach \r in {2,4} \fill (\c*\hp+\dx*\hp,-\r*\hp) circle (0.07);
+                \node [font=\scriptsize\bfseries, anchor=south] at (\c*\hp+1.5*\hp,-2*\hp+0.15) {\nm};
+            }
+            % wire link: BLANK side of strip 4 up to strip 3 (column 5)
+            \draw [ultra thick] (5*\hp,-4*\hp) -- (5*\hp,-3*\hp);
+            \fill (5*\hp,-3*\hp) circle (0.07); \fill (5*\hp,-4*\hp) circle (0.07);
+            % 1 k base resistor (left): strip 5 col 1 -> strip 7 col 3
+            \draw [thick] (1*\hp,-5*\hp) -- (3*\hp,-7*\hp);
+            \draw [thick, fill=white, rotate around={-45:(2*\hp,-6*\hp)}] ($(2*\hp,-6*\hp)+(-0.28,-0.09)$) rectangle ++(0.56,0.18);
+            \node [font=\scriptsize, anchor=east] at ($(2*\hp,-6*\hp)+(0.1,-0.45)$) {1 k$\Omega$};
+            \fill (1*\hp,-5*\hp) circle (0.07); \fill (3*\hp,-7*\hp) circle (0.07);
+            % right resistor: strip 5 col 9 -> strip 7 col 7 (pos 11 side, left unconnected)
+            \draw [thick] (9*\hp,-5*\hp) -- (7*\hp,-7*\hp);
+            \draw [thick, fill=white, rotate around={45:(8*\hp,-6*\hp)}] ($(8*\hp,-6*\hp)+(-0.28,-0.09)$) rectangle ++(0.56,0.18);
+            \fill (9*\hp,-5*\hp) circle (0.07); \fill (7*\hp,-7*\hp) circle (0.07);
+            % 2N3904: leg 1 (E) strip 6 col 4, leg 2 (B) strip 7 col 5, leg 3 (C) strip 6 col 6
+            \draw [thick] (4*\hp,-6*\hp) -- (4*\hp,-8.4*\hp);
+            \draw [thick] (5*\hp,-7*\hp) -- (5*\hp,-8.4*\hp);
+            \draw [thick] (6*\hp,-6*\hp) -- (6*\hp,-8.4*\hp);
+            \foreach \c/\r in {4/6, 5/7, 6/6} \fill (\c*\hp,-\r*\hp) circle (0.07);
+            \fill (3.6*\hp,-8.4*\hp) -- (6.4*\hp,-8.4*\hp) -- (6.4*\hp,-9.6*\hp) arc [start angle=0, end angle=-180, x radius=0.77, y radius=0.275] -- cycle;
+            \node [font=\scriptsize\bfseries, text=white] at (5*\hp,-9.2*\hp) {2N3904};
+            \node [font=\scriptsize] at (4*\hp,-8.15*\hp) [anchor=east] {E 1};
+            \node [font=\scriptsize] at (6*\hp,-8.15*\hp) [anchor=west] {3 C};
+            \node [font=\scriptsize, anchor=north] at (5*\hp,-10.2*\hp) {flat face towards you: E B C};
+            % strip names
+            \node [lbl, anchor=south west, font=\footnotesize\bfseries] at (-0.55,-0.25) {STRIPBOARD \normalfont(as soldered; X = track cut)};
+
+            % header wiring
+            \draw [wire] (HL1) -- ++(-1.2,0) node [tag, anchor=east] (sb1) {LED+};
+            \draw [wire] (HL2) -- ++(-1.2,0) node [tag, anchor=east] {SB2};
+            \node [lbl, anchor=east, text=black!60] at ($(HL3)+(-0.15,0)$) {nc};
+            \draw [wire] (HL4) -- ++(-1.2,0) node [tag, anchor=east] {SB4};
+            \draw [wire] (HL5) -- ++(-1.2,0) node [tag, anchor=east] {SB5};
+            \draw [wire] (HL6) -- ++(-1.2,0) node [tag, anchor=east] {GND};
+            \draw [wire] (HR7) -- ++(1.2,0) node [tag, anchor=west] {SB7};
+            \draw [wire] (HR8) -- ++(1.2,0) node [tag, anchor=west] {SB8};
+            \node [lbl, anchor=west, text=black!60] at ($(HR9)+(0.15,0)$) {nc};
+            \draw [wire] (HR10) -- ++(1.2,0) node [tag, anchor=west] {SB10};
+            \node [lbl, anchor=west, text=black!60] at ($(HR11)+(0.15,0)$) {nc};
+            \draw [wire] (HR12) -- ++(1.2,0) node [tag, anchor=west] {LED$-$};
+            \node [lbl, anchor=east, align=right] at ($(HL1)+(-2.6,0)$) {to lamp LED anode};
+            \node [lbl, anchor=east, align=right] at ($(HL2)+(-2.6,0)$) {to AS7343 VIN};
+            \node [lbl, anchor=east, align=right] at ($(HL4)+(-2.6,0)$) {to pin 4 GP2};
+            \node [lbl, anchor=east, align=right] at ($(HL5)+(-2.6,0)$) {to pin 1 GP0};
+            \node [lbl, anchor=east, align=right] at ($(HL6)+(-2.6,0)$) {to any Pico GND};
+            \node [lbl, anchor=west] at ($(HR7)+(2.5,0)$) {from pin 40 VBUS (5 V)};
+            \node [lbl, anchor=west] at ($(HR8)+(2.5,0)$) {from pin 36 3V3};
+            \node [lbl, anchor=west] at ($(HR10)+(2.5,0)$) {to pin 5 GP3};
+            \node [lbl, anchor=west] at ($(HR12)+(2.5,0)$) {to lamp LED cathode};
+
+            % off-board lamp LED
+            \draw [wire] ($(HR12)+(1.2,-2.2)$) node [tag, anchor=east] {LED+}
+                  to [R, l_={\footnotesize 27 $\Omega$}] ++(1.6,0)
+                  to [leDo, l_={\footnotesize lamp LED}] ++(1.6,0) -- ++(0.3,0) node [tag, anchor=west] {LED$-$};
+            \node [lbl, anchor=north west, align=left] at ($(HR12)+(1.2,-3.0)$) {lamp LED (off-board): 5 V via pos 1, \\ switched by the 2N3904 via pos 12};
+        \end{scope}
+
+        % ------------------------------------------------------------ power (pins 40, 39, 38)
+        \draw [wire] (R40) -- ++(0.8,0) node [tag, anchor=west] (t5) {SB7};
+        \draw [wire] (R39) -- ++(0.8,0) node [tag, anchor=west] (tv) {VSYS};
+        \draw [wire] (R38) -- ++(0.8,0) node [tag, anchor=west] (tg) {GND};
+        \draw [wire] (R36) -- ++(0.8,0) node [tag, anchor=west] (t3) {SB8};
+        \node [lbl, anchor=west] at ($(t3.east)+(0.1,0)$) {3V3: AS7343 VIN, buttons};
+        \node [lbl, anchor=west] at ($(t5.east)+(0.1,0)$) {VBUS, 5 V: lamp LED supply};
+        \node [lbl, anchor=west] at ($(tv.east)+(0.1,0)$) {about 4.7 V: OLED + SD VCC};
+        \node [lbl, anchor=west] at ($(tg.east)+(0.1,0)$) {common ground};
+
+        % ------------------------------------------------------------ AS7343 (pins 24-27)
+        \foreach \n/\p in {27/SCL, 26/SDA, 25/GPIO, 24/INT} {
+            \pgfmathsetmacro{\y}{-(41-\n)*\pitch}
+            \coordinate (S\n) at (\SX,\y);
+            \node [padu] at (S\n) {};
+            \node [pinname, anchor=west] at ($(S\n)+(0.15,0)$) {\textbf{\p}};
+        }
+        \foreach \n/\s in {27/I2C0 SCL, 26/I2C0 SDA, 25/unused (pull-up), 24/data ready} {
+            \draw [wire] (R\n) -- node [lbl, above] {\s} (S\n);
+        }
+        \node (as) [rectangle, draw=black, minimum width=3.4cm, minimum height=4.2cm, anchor=north west] at ($(S27)+(0,1.6)$) {};
+        \node [anchor=north, align=center] at ($(as.north)+(0,-0.1)$) {AS7343 \dt{14-channel spectral \\ sensor breakout}};
+        \coordinate (Svin) at ($(as.east |- S26)$);
+        \coordinate (Sgnd) at ($(as.east |- S25)$);
+        \node [padu] at (Svin) {};  \node [pinname, anchor=east] at ($(Svin)+(-0.15,0)$) {\textbf{VIN}};
+        \node [padu] at (Sgnd) {};  \node [pinname, anchor=east] at ($(Sgnd)+(-0.15,0)$) {\textbf{GND}};
+        \draw [wire] (Svin) -- ++(0.6,0) node [tag, anchor=west] {SB2};
+        \draw [wire] (Sgnd) -- ++(0.6,0) node [tag, anchor=west] {GND};
+        \node [lbl, anchor=north west, align=left] at ($(as.south west)+(0,-0.15)$) {I2C0 at 100 kHz, address 0x39};
+
+        % ------------------------------------------------------------ notes
+        \node [lbl, anchor=north west, align=left] at ($(R21)+(0.9,-0.3)$) {%
+            \textbf{Notes} \\
+            Tags with the same name are the same net \\
+            (SBn = stripboard position n). \\
+            OLED and SD share SPI1, each with its own \\
+            chip select (idle high, one low at a time). \\
+            On-board LED (GP25): status. Other GPIO are free.};
+
+    \end{tikzpicture}
+\end{document}
